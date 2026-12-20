@@ -1,10 +1,15 @@
 async function download(input) {
-  const id = input.match(/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i)?.[0];
-  if (!id) throw new Error('Invalid clip ID');
+  input = input.trim();
 
-  const url = input.trim() === id
-    ? `https://d2lwuy8qc234o3.cloudfront.net/1/clip/${id}.m4a`
-    : /^https?:\/\//i.test(input) ? input : `https://${input}`;
+  const url = new URL(
+    /^https?:\/\//i.test(input) ? input : `https://${input}`
+  );
+
+  const id = url.pathname.match(
+    /([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\.m4a$/i
+  )?.[1];
+
+  if (!id) throw new Error('Invalid clip URL');
 
   const request = async (url, options) => {
     const r = await fetch(url, options);
@@ -41,7 +46,7 @@ async function download(input) {
   const key = await subtle.importKey('raw',
     await unwrap(rights.key), 'AES-CTR', false, ['decrypt']);
 
-  const data = await (await request(url)).arrayBuffer();
+  const data = await (await request(url.href)).arrayBuffer();
 
   const out = await subtle.decrypt({
     name: 'AES-CTR',
